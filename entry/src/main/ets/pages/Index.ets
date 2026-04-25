@@ -31,7 +31,7 @@ struct Index {
     Column() {
       Tabs({ barPosition: BarPosition.End, controller: this.tabsController }) {
         TabContent() {
-          ClothingListContent({ 
+          ClothingListContent({
             clothings: $clothings,
             onRefresh: () => this.loadData()
           })
@@ -39,7 +39,7 @@ struct Index {
         .tabBar(this.tabBarBuilder('衣橱', 0))
 
         TabContent() {
-          OutfitListContent({ 
+          OutfitListContent({
             outfits: $outfits,
             clothings: $clothings,
             onRefresh: () => this.loadData()
@@ -48,7 +48,7 @@ struct Index {
         .tabBar(this.tabBarBuilder('穿搭', 1))
 
         TabContent() {
-          RecommendContent({ 
+          RecommendContent({
             clothings: $clothings,
             outfits: $outfits
           })
@@ -96,7 +96,7 @@ struct Index {
 @Component
 struct ClothingListContent {
   @Link clothings: Clothing[];
-  onRefresh: () => void;
+  onRefresh: () => void = () => {};
 
   build() {
     Column() {
@@ -238,7 +238,7 @@ struct ClothingListContent {
 struct OutfitListContent {
   @Link outfits: Outfit[];
   @Link clothings: Clothing[];
-  onRefresh: () => void;
+  onRefresh: () => void = () => {};
 
   getClothingById(id: string): Clothing | undefined {
     return this.clothings.find(c => c.id === id);

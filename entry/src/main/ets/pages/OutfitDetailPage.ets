@@ -4,7 +4,10 @@ import { Outfit } from '../model/Outfit';
 import { Clothing } from '../model/Clothing';
 import { Season, Occasion } from '../model/Enums';
 import { DataManager } from '../data/DataManager';
-import { RouterParams } from '../common/Router';
+
+class OutfitDetailParams {
+  outfitId: string = '';
+}
 
 @Entry
 @Component
@@ -15,9 +18,9 @@ struct OutfitDetailPage {
   private outfitId: string = '';
 
   aboutToAppear(): void {
-    const params = router.getParams();
-    if (params) {
-      this.outfitId = params[RouterParams.OUTFIT_ID] as string || '';
+    const paramsObj = router.getParams() as OutfitDetailParams;
+    if (paramsObj) {
+      this.outfitId = paramsObj.outfitId;
       if (this.outfitId) {
         this.loadData();
       }
@@ -42,7 +45,7 @@ struct OutfitDetailPage {
     if (!this.outfit) {
       return [];
     }
-    return this.clothings.filter(c => this.outfit!.clothingIds.includes(c.id));
+    return this.clothings.filter(c => this.outfit!.clothingIds.indexOf(c.id) !== -1);
   }
 
   async toggleFavorite(): Promise<void> {
@@ -64,13 +67,11 @@ struct OutfitDetailPage {
     if (!this.outfit) {
       return;
     }
-    router.pushUrl({
-      url: 'pages/OutfitEditPage',
-      params: {
-        [RouterParams.OUTFIT_ID]: this.outfit.id,
-        [RouterParams.IS_EDIT]: true
-      }
-    });
+    const params: Record<string, Object> = {
+      outfitId: this.outfit.id,
+      isEdit: true
+    };
+    router.pushUrl({ url: 'pages/OutfitEditPage', params: params });
   }
 
   build() {
@@ -91,13 +92,15 @@ struct OutfitDetailPage {
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
 
-        Image(this.outfit?.isFavorite ? $r('app.media.icon_heart_filled') : $r('app.media.icon_heart'))
-          .width(24)
-          .height(24)
-          .fillColor(this.outfit?.isFavorite ? $r('app.color.favorite') : $r('app.color.text_secondary'))
-          .onClick(() => {
-            this.toggleFavorite();
-          })
+        if (this.outfit) {
+          Image(this.outfit.isFavorite ? $r('app.media.icon_heart_filled') : $r('app.media.icon_heart'))
+            .width(24)
+            .height(24)
+            .fillColor(this.outfit.isFavorite ? $r('app.color.favorite') : $r('app.color.text_secondary'))
+            .onClick(() => {
+              this.toggleFavorite();
+            })
+        }
       }
       .width('100%')
       .height(56)
@@ -198,7 +201,7 @@ struct OutfitDetailPage {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.text_primary'))
 
-        Text(`(${this.getOutfitClothings().length}件)`)
+        Text('(' + this.getOutfitClothings().length + '件)')
           .fontSize(14)
           .fontColor($r('app.color.primary'))
           .margin({ left: 4 })
@@ -218,66 +221,7 @@ struct OutfitDetailPage {
       List() {
         ForEach(this.getOutfitClothings(), (clothing: Clothing) => {
           ListItem() {
-            Row() {
-              if (clothing.imageUri) {
-                Image(clothing.imageUri)
-                  .width(80)
-                  .height(80)
-                  .borderRadius(8)
-                  .objectFit(ImageFit.Cover)
-                  .backgroundColor($r('app.color.placeholder'))
-              } else {
-                Column() {
-                  Text(clothing.category.substring(0, 1))
-                    .fontSize(28)
-                    .fontColor($r('app.color.text_hint'))
-                }
-                .width(80)
-                .height(80)
-                .borderRadius(8)
-                .backgroundColor($r('app.color.placeholder'))
-                .justifyContent(FlexAlign.Center)
-              }
-
-              Column() {
-                Text(clothing.name)
-                  .fontSize(16)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.text_primary'))
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-                Row() {
-                  Text(clothing.category)
-                    .fontSize(12)
-                    .fontColor($r('app.color.text_secondary'))
-                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                    .backgroundColor($r('app.color.background'))
-                    .borderRadius(10)
-
-                  Text(clothing.color)
-                    .fontSize(12)
-                    .fontColor($r('app.color.text_secondary'))
-                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                    .backgroundColor($r('app.color.background'))
-                    .borderRadius(10)
-                    .margin({ left: 6 })
-                }
-                .margin({ top: 8 })
-
-                if (clothing.brand) {
-                  Text('品牌：' + clothing.brand)
-                    .fontSize(12)
-                    .fontColor($r('app.color.text_secondary'))
-                    .margin({ top: 8 })
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                }
-              }
-              .layoutWeight(1)
-              .margin({ left: 12 })
-            }
-            .width('100%')
+            this.ClothingItem(clothing)
           }
         }, (clothing: Clothing) => clothing.id)
       }
@@ -288,6 +232,70 @@ struct OutfitDetailPage {
     .backgroundColor($r('app.color.card_background'))
     .borderRadius(12)
     .margin({ bottom: 12 })
+  }
+
+  @Builder
+  ClothingItem(clothing: Clothing) {
+    Row() {
+      if (clothing.imageUri) {
+        Image(clothing.imageUri)
+          .width(80)
+          .height(80)
+          .borderRadius(8)
+          .objectFit(ImageFit.Cover)
+          .backgroundColor($r('app.color.placeholder'))
+      } else {
+        Column() {
+          Text(clothing.category.substring(0, 1))
+            .fontSize(28)
+            .fontColor($r('app.color.text_hint'))
+        }
+        .width(80)
+        .height(80)
+        .borderRadius(8)
+        .backgroundColor($r('app.color.placeholder'))
+        .justifyContent(FlexAlign.Center)
+      }
+
+      Column() {
+        Text(clothing.name)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.text_primary'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        Row() {
+          Text(clothing.category)
+            .fontSize(12)
+            .fontColor($r('app.color.text_secondary'))
+            .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+            .backgroundColor($r('app.color.background'))
+            .borderRadius(10)
+
+          Text(clothing.color)
+            .fontSize(12)
+            .fontColor($r('app.color.text_secondary'))
+            .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+            .backgroundColor($r('app.color.background'))
+            .borderRadius(10)
+            .margin({ left: 6 })
+        }
+        .margin({ top: 8 })
+
+        if (clothing.brand) {
+          Text('品牌：' + clothing.brand)
+            .fontSize(12)
+            .fontColor($r('app.color.text_secondary'))
+            .margin({ top: 8 })
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+      }
+      .layoutWeight(1)
+      .margin({ left: 12 })
+    }
+    .width('100%')
   }
 
   @Builder

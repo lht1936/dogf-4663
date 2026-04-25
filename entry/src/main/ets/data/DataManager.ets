@@ -7,6 +7,28 @@ const STORE_NAME = 'wardrobe_store';
 const CLOTHINGS_KEY = 'clothings';
 const OUTFITS_KEY = 'outfits';
 
+export interface ClothingInput {
+  name: string;
+  category: string;
+  color: string;
+  seasons: string[];
+  occasions: string[];
+  brand: string;
+  imageUri: string;
+  purchaseDate: string;
+  price: number;
+  notes: string;
+}
+
+export interface OutfitInput {
+  name: string;
+  clothingIds: string[];
+  seasons: string[];
+  occasions: string[];
+  isFavorite: boolean;
+  notes: string;
+}
+
 export class DataManager {
   private static instance: DataManager;
   private preferences: preferences.Preferences | null = null;
@@ -53,20 +75,20 @@ export class DataManager {
       clothings = clothings.filter(c => c.color === filter.color);
     }
     if (filter.season) {
-      clothings = clothings.filter(c => 
-        c.seasons.includes(filter.season!) || c.seasons.includes(Season.ALL_SEASON)
+      clothings = clothings.filter(c =>
+        c.seasons.includes(filter.season) || c.seasons.includes(Season.ALL_SEASON)
       );
     }
     if (filter.occasion) {
-      clothings = clothings.filter(c => c.occasions.includes(filter.occasion!));
+      clothings = clothings.filter(c => c.occasions.includes(filter.occasion));
     }
     if (filter.brand) {
-      clothings = clothings.filter(c => c.brand.toLowerCase().includes(filter.brand!.toLowerCase()));
+      clothings = clothings.filter(c => c.brand.toLowerCase().includes(filter.brand.toLowerCase()));
     }
     if (filter.keyword) {
       const keyword = filter.keyword.toLowerCase();
-      clothings = clothings.filter(c => 
-        c.name.toLowerCase().includes(keyword) || 
+      clothings = clothings.filter(c =>
+        c.name.toLowerCase().includes(keyword) ||
         c.brand.toLowerCase().includes(keyword) ||
         c.notes.toLowerCase().includes(keyword)
       );
@@ -75,10 +97,19 @@ export class DataManager {
     return clothings;
   }
 
-  async addClothing(clothing: Omit<Clothing, 'id' | 'createTime' | 'updateTime'>): Promise<Clothing> {
+  async addClothing(input: ClothingInput): Promise<Clothing> {
     const now = Date.now();
     const newClothing: Clothing = {
-      ...clothing,
+      name: input.name,
+      category: input.category as Clothing['category'],
+      color: input.color as Clothing['color'],
+      seasons: input.seasons as Clothing['seasons'],
+      occasions: input.occasions as Clothing['occasions'],
+      brand: input.brand,
+      imageUri: input.imageUri,
+      purchaseDate: input.purchaseDate,
+      price: input.price,
+      notes: input.notes,
       id: this.generateId(),
       createTime: now,
       updateTime: now
@@ -94,7 +125,7 @@ export class DataManager {
   async updateClothing(clothing: Clothing): Promise<Clothing> {
     const clothings = await this.getAllClothings();
     const index = clothings.findIndex(c => c.id === clothing.id);
-    
+
     if (index === -1) {
       throw new Error('Clothing not found');
     }
@@ -137,20 +168,20 @@ export class DataManager {
     let outfits = await this.getAllOutfits();
 
     if (filter.season) {
-      outfits = outfits.filter(o => 
-        o.seasons.includes(filter.season!) || o.seasons.includes(Season.ALL_SEASON)
+      outfits = outfits.filter(o =>
+        o.seasons.includes(filter.season) || o.seasons.includes(Season.ALL_SEASON)
       );
     }
     if (filter.occasion) {
-      outfits = outfits.filter(o => o.occasions.includes(filter.occasion!));
+      outfits = outfits.filter(o => o.occasions.includes(filter.occasion));
     }
     if (filter.isFavorite !== undefined) {
       outfits = outfits.filter(o => o.isFavorite === filter.isFavorite);
     }
     if (filter.keyword) {
       const keyword = filter.keyword.toLowerCase();
-      outfits = outfits.filter(o => 
-        o.name.toLowerCase().includes(keyword) || 
+      outfits = outfits.filter(o =>
+        o.name.toLowerCase().includes(keyword) ||
         o.notes.toLowerCase().includes(keyword)
       );
     }
@@ -158,10 +189,15 @@ export class DataManager {
     return outfits;
   }
 
-  async addOutfit(outfit: Omit<Outfit, 'id' | 'createTime' | 'updateTime'>): Promise<Outfit> {
+  async addOutfit(input: OutfitInput): Promise<Outfit> {
     const now = Date.now();
     const newOutfit: Outfit = {
-      ...outfit,
+      name: input.name,
+      clothingIds: input.clothingIds,
+      seasons: input.seasons as Outfit['seasons'],
+      occasions: input.occasions as Outfit['occasions'],
+      isFavorite: input.isFavorite,
+      notes: input.notes,
       id: this.generateId(),
       createTime: now,
       updateTime: now
@@ -177,7 +213,7 @@ export class DataManager {
   async updateOutfit(outfit: Outfit): Promise<Outfit> {
     const outfits = await this.getAllOutfits();
     const index = outfits.findIndex(o => o.id === outfit.id);
-    
+
     if (index === -1) {
       throw new Error('Outfit not found');
     }

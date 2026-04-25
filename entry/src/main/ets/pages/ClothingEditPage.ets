@@ -7,6 +7,11 @@ import { DataManager } from '../data/DataManager';
 import { ImageUtils } from '../utils/ImageUtils';
 import { RouterParams } from '../common/Router';
 
+class ClothingEditParams {
+  clothingId: string = '';
+  isEdit: boolean = false;
+}
+
 @Entry
 @Component
 struct ClothingEditPage {
@@ -26,11 +31,11 @@ struct ClothingEditPage {
   private scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
-    const params = router.getParams();
-    if (params) {
-      this.isEdit = params[RouterParams.IS_EDIT] === true;
-      this.clothingId = params[RouterParams.CLOTHING_ID] as string || '';
-      
+    const paramsObj = router.getParams() as ClothingEditParams;
+    if (paramsObj) {
+      this.isEdit = paramsObj.isEdit;
+      this.clothingId = paramsObj.clothingId;
+
       if (this.isEdit && this.clothingId) {
         this.loadClothing();
       }
@@ -88,30 +93,40 @@ struct ClothingEditPage {
         finalImageUri = await ImageUtils.copyImageToSandbox(context, this.imageUri);
       }
 
-      const clothingData = {
-        name: this.name.trim(),
-        category: this.category,
-        color: this.color,
-        seasons: this.seasons,
-        occasions: this.occasions,
-        brand: this.brand.trim(),
-        imageUri: finalImageUri,
-        purchaseDate: this.purchaseDate,
-        price: this.price ? parseFloat(this.price) : 0,
-        notes: this.notes.trim()
-      };
-
       if (this.isEdit && this.clothingId) {
         const existingClothing = await DataManager.getInstance().getClothingById(this.clothingId);
         if (existingClothing) {
           const updatedClothing: Clothing = {
-            ...existingClothing,
-            ...clothingData
+            id: existingClothing.id,
+            name: this.name.trim(),
+            category: this.category,
+            color: this.color,
+            seasons: this.seasons,
+            occasions: this.occasions,
+            brand: this.brand.trim(),
+            imageUri: finalImageUri,
+            purchaseDate: this.purchaseDate,
+            price: this.price ? parseFloat(this.price) : 0,
+            notes: this.notes.trim(),
+            createTime: existingClothing.createTime,
+            updateTime: Date.now()
           };
           await DataManager.getInstance().updateClothing(updatedClothing);
         }
       } else {
-        await DataManager.getInstance().addClothing(clothingData);
+        const clothingInput = {
+          name: this.name.trim(),
+          category: this.category,
+          color: this.color,
+          seasons: this.seasons,
+          occasions: this.occasions,
+          brand: this.brand.trim(),
+          imageUri: finalImageUri,
+          purchaseDate: this.purchaseDate,
+          price: this.price ? parseFloat(this.price) : 0,
+          notes: this.notes.trim()
+        };
+        await DataManager.getInstance().addClothing(clothingInput);
       }
 
       promptAction.showToast({ message: this.isEdit ? '保存成功' : '添加成功' });
@@ -185,10 +200,10 @@ struct ClothingEditPage {
 
           this.SelectSection('颜色', this.color, () => {})
 
-          this.MultiSelectSection('季节', Object.values(Season), this.seasons, 
+          this.MultiSelectSection('季节', Object.values(Season), this.seasons,
             (item: string) => this.toggleSeason(item as Season))
 
-          this.MultiSelectSection('场合', Object.values(Occasion), this.occasions, 
+          this.MultiSelectSection('场合', Object.values(Occasion), this.occasions,
             (item: string) => this.toggleOccasion(item as Occasion))
 
           this.TextAreaSection()
