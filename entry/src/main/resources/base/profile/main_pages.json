@@ -1,5 +1,11 @@
 {
   "src": [
-    "pages/Index"
+    "pages/Index",
+    "pages/ClothingListPage",
+    "pages/ClothingEditPage",
+    "pages/OutfitListPage",
+    "pages/OutfitEditPage",
+    "pages/RecommendPage",
+    "pages/OutfitDetailPage"
   ]
 }
