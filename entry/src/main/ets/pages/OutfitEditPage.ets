@@ -4,7 +4,11 @@ import { Outfit } from '../model/Outfit';
 import { Clothing } from '../model/Clothing';
 import { Season, Occasion } from '../model/Enums';
 import { DataManager } from '../data/DataManager';
-import { RouterParams } from '../common/Router';
+
+class OutfitEditParams {
+  outfitId: string = '';
+  isEdit: boolean = false;
+}
 
 @Entry
 @Component
@@ -22,10 +26,10 @@ struct OutfitEditPage {
   private scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
-    const params = router.getParams();
-    if (params) {
-      this.isEdit = params[RouterParams.IS_EDIT] === true;
-      this.outfitId = params[RouterParams.OUTFIT_ID] as string || '';
+    const paramsObj = router.getParams() as OutfitEditParams;
+    if (paramsObj) {
+      this.isEdit = paramsObj.isEdit;
+      this.outfitId = paramsObj.outfitId;
 
       if (this.isEdit && this.outfitId) {
         this.loadOutfit();
@@ -58,7 +62,7 @@ struct OutfitEditPage {
   }
 
   getSelectedClothings(): Clothing[] {
-    return this.clothings.filter(c => this.selectedClothingIds.includes(c.id));
+    return this.clothings.filter(c => this.selectedClothingIds.indexOf(c.id) !== -1);
   }
 
   toggleClothingSelection(clothingId: string): void {
@@ -100,26 +104,32 @@ struct OutfitEditPage {
 
     this.isSaving = true;
     try {
-      const outfitData = {
-        name: this.name.trim(),
-        clothingIds: [...this.selectedClothingIds],
-        seasons: [...this.seasons],
-        occasions: [...this.occasions],
-        isFavorite: false,
-        notes: this.notes.trim()
-      };
-
       if (this.isEdit && this.outfitId) {
         const existingOutfit = await DataManager.getInstance().getOutfitById(this.outfitId);
         if (existingOutfit) {
           const updatedOutfit: Outfit = {
-            ...existingOutfit,
-            ...outfitData
+            id: existingOutfit.id,
+            name: this.name.trim(),
+            clothingIds: this.selectedClothingIds,
+            seasons: this.seasons,
+            occasions: this.occasions,
+            isFavorite: existingOutfit.isFavorite,
+            notes: this.notes.trim(),
+            createTime: existingOutfit.createTime,
+            updateTime: Date.now()
           };
           await DataManager.getInstance().updateOutfit(updatedOutfit);
         }
       } else {
-        await DataManager.getInstance().addOutfit(outfitData);
+        const outfitInput = {
+          name: this.name.trim(),
+          clothingIds: this.selectedClothingIds,
+          seasons: this.seasons,
+          occasions: this.occasions,
+          isFavorite: false,
+          notes: this.notes.trim()
+        };
+        await DataManager.getInstance().addOutfit(outfitInput);
       }
 
       promptAction.showToast({ message: this.isEdit ? '保存成功' : '创建成功' });
@@ -173,10 +183,10 @@ struct OutfitEditPage {
 
           this.ClothingPickerSection()
 
-          this.MultiSelectSection('季节', Object.values(Season), this.seasons, 
+          this.MultiSelectSection('季节', Object.values(Season), this.seasons,
             (item: string) => this.toggleSeason(item as Season))
 
-          this.MultiSelectSection('场合', Object.values(Occasion), this.occasions, 
+          this.MultiSelectSection('场合', Object.values(Occasion), this.occasions,
             (item: string) => this.toggleOccasion(item as Occasion))
 
           this.NotesSection()
@@ -230,7 +240,7 @@ struct OutfitEditPage {
           .fontSize(14)
           .fontColor($r('app.color.text_secondary'))
 
-        Text(`(${this.selectedClothingIds.length}件)`)
+        Text('(' + this.selectedClothingIds.length + '件)')
           .fontSize(14)
           .fontColor($r('app.color.primary'))
       }
@@ -250,63 +260,7 @@ struct OutfitEditPage {
         List() {
           ForEach(this.getSelectedClothings(), (clothing: Clothing) => {
             ListItem() {
-              Row() {
-                if (clothing.imageUri) {
-                  Image(clothing.imageUri)
-                    .width(60)
-                    .height(60)
-                    .borderRadius(8)
-                    .objectFit(ImageFit.Cover)
-                    .backgroundColor($r('app.color.placeholder'))
-                } else {
-                  Column() {
-                    Text(clothing.category.substring(0, 1))
-                      .fontSize(20)
-                      .fontColor($r('app.color.text_hint'))
-                  }
-                  .width(60)
-                  .height(60)
-                  .borderRadius(8)
-                  .backgroundColor($r('app.color.placeholder'))
-                  .justifyContent(FlexAlign.Center)
-                }
-
-                Column() {
-                  Text(clothing.name)
-                    .fontSize(14)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.text_primary'))
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-                  Row() {
-                    Text(clothing.color)
-                      .fontSize(12)
-                      .fontColor($r('app.color.text_secondary'))
-
-                    if (clothing.brand) {
-                      Text('· ' + clothing.brand)
-                        .fontSize(12)
-                        .fontColor($r('app.color.text_secondary'))
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    }
-                  }
-                  .width('100%')
-                  .margin({ top: 4 })
-                }
-                .layoutWeight(1)
-                .margin({ left: 12 })
-
-                Image($r('app.media.icon_remove'))
-                  .width(20)
-                  .height(20)
-                  .fillColor($r('app.color.text_hint'))
-                  .onClick(() => {
-                    this.toggleClothingSelection(clothing.id);
-                  })
-              }
-              .width('100%')
+              this.SelectedClothingItem(clothing)
             }
           }, (clothing: Clothing) => clothing.id)
         }
@@ -319,6 +273,67 @@ struct OutfitEditPage {
     .backgroundColor($r('app.color.card_background'))
     .borderRadius(12)
     .margin({ bottom: 12 })
+  }
+
+  @Builder
+  SelectedClothingItem(clothing: Clothing) {
+    Row() {
+      if (clothing.imageUri) {
+        Image(clothing.imageUri)
+          .width(60)
+          .height(60)
+          .borderRadius(8)
+          .objectFit(ImageFit.Cover)
+          .backgroundColor($r('app.color.placeholder'))
+      } else {
+        Column() {
+          Text(clothing.category.substring(0, 1))
+            .fontSize(20)
+            .fontColor($r('app.color.text_hint'))
+        }
+        .width(60)
+        .height(60)
+        .borderRadius(8)
+        .backgroundColor($r('app.color.placeholder'))
+        .justifyContent(FlexAlign.Center)
+      }
+
+      Column() {
+        Text(clothing.name)
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.text_primary'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        Row() {
+          Text(clothing.color)
+            .fontSize(12)
+            .fontColor($r('app.color.text_secondary'))
+
+          if (clothing.brand) {
+            Text('· ' + clothing.brand)
+              .fontSize(12)
+              .fontColor($r('app.color.text_secondary'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+        }
+        .width('100%')
+        .margin({ top: 4 })
+      }
+      .layoutWeight(1)
+      .margin({ left: 12 })
+
+      Image($r('app.media.icon_remove'))
+        .width(20)
+        .height(20)
+        .fillColor($r('app.color.text_hint'))
+        .onClick(() => {
+          this.toggleClothingSelection(clothing.id);
+        })
+    }
+    .width('100%')
   }
 
   @Builder
@@ -438,9 +453,9 @@ struct OutfitEditPage {
           .margin({ top: 4 })
       }
       .width('100%')
-      .opacity(this.selectedClothingIds.includes(clothing.id) ? 0.5 : 1)
+      .opacity(this.selectedClothingIds.indexOf(clothing.id) !== -1 ? 0.5 : 1)
 
-      if (this.selectedClothingIds.includes(clothing.id)) {
+      if (this.selectedClothingIds.indexOf(clothing.id) !== -1) {
         Column() {
           Image($r('app.media.icon_check'))
             .width(20)
@@ -472,7 +487,7 @@ struct OutfitEditPage {
 
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(options, (option: string) => {
-          this.SelectChip(option, selected.includes(option), () => onToggle(option))
+          this.SelectChip(option, selected.indexOf(option) !== -1, () => onToggle(option))
         })
       }
       .width('100%')

@@ -3,7 +3,7 @@ import promptAction from '@ohos.promptAction';
 import { Clothing, ClothingFilter } from '../model/Clothing';
 import { ClothingCategory, ClothingColor, Season, Occasion } from '../model/Enums';
 import { DataManager } from '../data/DataManager';
-import { RouterPath, RouterParams } from '../common/Router';
+import { RouterPath } from '../common/Router';
 
 @Entry
 @Component
@@ -36,12 +36,12 @@ struct ClothingListPage {
   }
 
   applyFilter(): void {
-    let result = [...this.clothings];
+    let result = this.clothings;
 
     if (this.searchKeyword) {
       const keyword = this.searchKeyword.toLowerCase();
-      result = result.filter(c => 
-        c.name.toLowerCase().includes(keyword) || 
+      result = result.filter(c =>
+        c.name.toLowerCase().includes(keyword) ||
         c.brand.toLowerCase().includes(keyword)
       );
     }
@@ -51,13 +51,13 @@ struct ClothingListPage {
     }
 
     if (this.filterSeason) {
-      result = result.filter(c => 
-        c.seasons.includes(this.filterSeason!) || c.seasons.includes(Season.ALL_SEASON)
+      result = result.filter(c =>
+        c.seasons.includes(this.filterSeason) || c.seasons.includes(Season.ALL_SEASON)
       );
     }
 
     if (this.filterOccasion) {
-      result = result.filter(c => c.occasions.includes(this.filterOccasion!));
+      result = result.filter(c => c.occasions.includes(this.filterOccasion));
     }
 
     this.filteredClothings = result;
@@ -141,13 +141,11 @@ struct ClothingListPage {
               ClothingCard({
                 clothing: clothing,
                 onEdit: () => {
-                  router.pushUrl({
-                    url: RouterPath.CLOTHING_EDIT,
-                    params: {
-                      [RouterParams.CLOTHING_ID]: clothing.id,
-                      [RouterParams.IS_EDIT]: true
-                    }
-                  });
+                  const params: Record<string, Object> = {
+                    clothingId: clothing.id,
+                    isEdit: true
+                  };
+                  router.pushUrl({ url: RouterPath.CLOTHING_EDIT, params: params });
                 },
                 onDelete: () => {
                   this.deleteClothing(clothing);
@@ -311,9 +309,9 @@ struct ClothingListPage {
 
 @Component
 struct ClothingCard {
-  @Link clothing: Clothing;
-  onEdit: () => void;
-  onDelete: () => void;
+  clothing: Clothing;
+  onEdit: () => void = () => {};
+  onDelete: () => void = () => {};
   @State showActionDialog: boolean = false;
 
   build() {

@@ -1,10 +1,10 @@
 import router from '@ohos.router';
 import promptAction from '@ohos.promptAction';
-import { Outfit, OutfitFilter } from '../model/Outfit';
+import { Outfit } from '../model/Outfit';
 import { Clothing } from '../model/Clothing';
 import { Season, Occasion } from '../model/Enums';
 import { DataManager } from '../data/DataManager';
-import { RouterPath, RouterParams } from '../common/Router';
+import { RouterPath } from '../common/Router';
 
 @Entry
 @Component
@@ -39,20 +39,20 @@ struct OutfitListPage {
   }
 
   applyFilter(): void {
-    let result = [...this.outfits];
+    let result = this.outfits;
 
     if (this.showOnlyFavorites) {
       result = result.filter(o => o.isFavorite);
     }
 
     if (this.filterSeason) {
-      result = result.filter(o => 
-        o.seasons.includes(this.filterSeason!) || o.seasons.includes(Season.ALL_SEASON)
+      result = result.filter(o =>
+        o.seasons.includes(this.filterSeason) || o.seasons.includes(Season.ALL_SEASON)
       );
     }
 
     if (this.filterOccasion) {
-      result = result.filter(o => o.occasions.includes(this.filterOccasion!));
+      result = result.filter(o => o.occasions.includes(this.filterOccasion));
     }
 
     this.filteredOutfits = result;
@@ -166,22 +166,18 @@ struct OutfitListPage {
                 clothings: this.clothings,
                 onToggleFavorite: () => this.toggleFavorite(outfit),
                 onEdit: () => {
-                  router.pushUrl({
-                    url: RouterPath.OUTFIT_EDIT,
-                    params: {
-                      [RouterParams.OUTFIT_ID]: outfit.id,
-                      [RouterParams.IS_EDIT]: true
-                    }
-                  });
+                  const params: Record<string, Object> = {
+                    outfitId: outfit.id,
+                    isEdit: true
+                  };
+                  router.pushUrl({ url: RouterPath.OUTFIT_EDIT, params: params });
                 },
                 onDelete: () => this.deleteOutfit(outfit),
                 onView: () => {
-                  router.pushUrl({
-                    url: RouterPath.OUTFIT_DETAIL,
-                    params: {
-                      [RouterParams.OUTFIT_ID]: outfit.id
-                    }
-                  });
+                  const params: Record<string, Object> = {
+                    outfitId: outfit.id
+                  };
+                  router.pushUrl({ url: RouterPath.OUTFIT_DETAIL, params: params });
                 }
               })
             }
@@ -313,17 +309,18 @@ struct OutfitListPage {
 
 @Component
 struct OutfitCard {
-  @Link outfit: Outfit;
+  outfit: Outfit;
   clothings: Clothing[];
-  onToggleFavorite: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-  onView: () => void;
+  onToggleFavorite: () => void = () => {};
+  onEdit: () => void = () => {};
+  onDelete: () => void = () => {};
+  onView: () => void = () => {};
   @State showActionDialog: boolean = false;
 
   getClothingImages(): string[] {
     const images: string[] = [];
-    for (const id of this.outfit.clothingIds) {
+    for (let i = 0; i < this.outfit.clothingIds.length; i++) {
+      const id = this.outfit.clothingIds[i];
       const clothing = this.clothings.find(c => c.id === id);
       if (clothing && clothing.imageUri) {
         images.push(clothing.imageUri);

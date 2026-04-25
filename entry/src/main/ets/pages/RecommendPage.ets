@@ -4,7 +4,7 @@ import { Outfit } from '../model/Outfit';
 import { Season, Occasion, WeatherType } from '../model/Enums';
 import { temperatureToSeason, weatherToSeason } from '../model/Weather';
 import { DataManager } from '../data/DataManager';
-import { RouterPath, RouterParams } from '../common/Router';
+import { RouterPath } from '../common/Router';
 
 @Entry
 @Component
@@ -44,33 +44,16 @@ struct RecommendPage {
     const targetSeasons: Season[] = [seasonFromTemp, seasonFromWeather, Season.ALL_SEASON];
 
     this.recommendedOutfits = this.allOutfits.filter(outfit => {
-      const matchesSeason = outfit.seasons.some(s => targetSeasons.includes(s));
-      const matchesOccasion = outfit.occasions.includes(this.selectedOccasion);
+      const matchesSeason = outfit.seasons.some(s => targetSeasons.indexOf(s) !== -1);
+      const matchesOccasion = outfit.occasions.indexOf(this.selectedOccasion) !== -1;
       return matchesSeason && matchesOccasion;
     });
 
     this.recommendedClothings = this.allClothings.filter(clothing => {
-      const matchesSeason = clothing.seasons.some(s => targetSeasons.includes(s));
-      const matchesOccasion = clothing.occasions.includes(this.selectedOccasion);
+      const matchesSeason = clothing.seasons.some(s => targetSeasons.indexOf(s) !== -1);
+      const matchesOccasion = clothing.occasions.indexOf(this.selectedOccasion) !== -1;
       return matchesSeason && matchesOccasion;
     });
-  }
-
-  getWeatherIcon(weather: WeatherType): Resource {
-    switch (weather) {
-      case WeatherType.SUNNY:
-        return $r('app.media.icon_sunny');
-      case WeatherType.CLOUDY:
-        return $r('app.media.icon_cloudy');
-      case WeatherType.RAINY:
-        return $r('app.media.icon_rainy');
-      case WeatherType.SNOWY:
-        return $r('app.media.icon_snowy');
-      case WeatherType.WINDY:
-        return $r('app.media.icon_windy');
-      default:
-        return $r('app.media.icon_sunny');
-    }
   }
 
   build() {
@@ -127,10 +110,8 @@ struct RecommendPage {
       Row() {
         Column() {
           Row() {
-            Image(this.getWeatherIcon(this.selectedWeather))
-              .width(32)
-              .height(32)
-              .fillColor($r('app.color.primary'))
+            Text('☀️')
+              .fontSize(32)
 
             Text(this.selectedWeather)
               .fontSize(16)
@@ -158,17 +139,17 @@ struct RecommendPage {
           .width(12)
 
         Column() {
-          Text(`${this.selectedTemperature}°C`)
+          Text(this.selectedTemperature + '°C')
             .fontSize(24)
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.primary'))
 
-          Slider({ 
-            value: this.selectedTemperature, 
-            min: -10, 
-            max: 45, 
-            step: 1, 
-            style: SliderStyle.OutSet 
+          Slider({
+            value: this.selectedTemperature,
+            min: -10,
+            max: 45,
+            step: 1,
+            style: SliderStyle.OutSet
           })
             .width('100%')
             .trackColor($r('app.color.placeholder'))
@@ -210,10 +191,8 @@ struct RecommendPage {
         ForEach(Object.values(WeatherType), (weather: string) => {
           GridItem() {
             Column() {
-              Image(this.getWeatherIcon(weather as WeatherType))
-                .width(40)
-                .height(40)
-                .fillColor(this.selectedWeather === weather ? $r('app.color.primary') : $r('app.color.text_secondary'))
+              Text('☀️')
+                .fontSize(40)
 
               Text(weather)
                 .fontSize(14)
@@ -224,9 +203,9 @@ struct RecommendPage {
             .padding({ top: 16, bottom: 16 })
             .backgroundColor(this.selectedWeather === weather ? 'rgba(99, 102, 241, 0.1)' : $r('app.color.background'))
             .borderRadius(8)
-            .border({ 
-              width: this.selectedWeather === weather ? 2 : 0, 
-              color: $r('app.color.primary') 
+            .border({
+              width: this.selectedWeather === weather ? 2 : 0,
+              color: $r('app.color.primary')
             })
             .onClick(() => {
               this.selectedWeather = weather as WeatherType;
@@ -335,7 +314,7 @@ struct RecommendPage {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.text_primary'))
 
-        Text(`(${this.recommendedOutfits.length}套)`)
+        Text('(' + this.recommendedOutfits.length + '套)')
           .fontSize(14)
           .fontColor($r('app.color.primary'))
           .margin({ left: 4 })
@@ -452,21 +431,18 @@ struct RecommendPage {
       .margin({ left: 12 })
 
       if (outfit.isFavorite) {
-        Image($r('app.media.icon_heart_filled'))
-          .width(20)
-          .height(20)
-          .fillColor($r('app.color.favorite'))
+        Text('❤')
+          .fontSize(16)
+          .fontColor($r('app.color.favorite'))
       }
     }
     .width('100%')
     .height(72)
     .onClick(() => {
-      router.pushUrl({
-        url: RouterPath.OUTFIT_DETAIL,
-        params: {
-          [RouterParams.OUTFIT_ID]: outfit.id
-        }
-      });
+      const params: Record<string, Object> = {
+        outfitId: outfit.id
+      };
+      router.pushUrl({ url: RouterPath.OUTFIT_DETAIL, params: params });
     })
   }
 
@@ -479,7 +455,7 @@ struct RecommendPage {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.text_primary'))
 
-        Text(`(${this.recommendedClothings.length}件)`)
+        Text('(' + this.recommendedClothings.length + '件)')
           .fontSize(14)
           .fontColor($r('app.color.primary'))
           .margin({ left: 4 })
@@ -575,13 +551,11 @@ struct RecommendPage {
     }
     .width('100%')
     .onClick(() => {
-      router.pushUrl({
-        url: RouterPath.CLOTHING_EDIT,
-        params: {
-          [RouterParams.CLOTHING_ID]: clothing.id,
-          [RouterParams.IS_EDIT]: true
-        }
-      });
+      const params: Record<string, Object> = {
+        clothingId: clothing.id,
+        isEdit: true
+      };
+      router.pushUrl({ url: RouterPath.CLOTHING_EDIT, params: params });
     })
   }
 }
