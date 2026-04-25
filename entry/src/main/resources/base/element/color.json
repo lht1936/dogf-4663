@@ -3,6 +3,70 @@
     {
       "name": "start_window_background",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "primary",
+      "value": "#6366F1"
+    },
+    {
+      "name": "primary_light",
+      "value": "#818CF8"
+    },
+    {
+      "name": "primary_dark",
+      "value": "#4F46E5"
+    },
+    {
+      "name": "background",
+      "value": "#F8FAFC"
+    },
+    {
+      "name": "card_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "text_primary",
+      "value": "#1E293B"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#64748B"
+    },
+    {
+      "name": "text_hint",
+      "value": "#94A3B8"
+    },
+    {
+      "name": "tab_selected",
+      "value": "#6366F1"
+    },
+    {
+      "name": "tab_unselected",
+      "value": "#94A3B8"
+    },
+    {
+      "name": "divider",
+      "value": "#E2E8F0"
+    },
+    {
+      "name": "success",
+      "value": "#22C55E"
+    },
+    {
+      "name": "warning",
+      "value": "#F59E0B"
+    },
+    {
+      "name": "error",
+      "value": "#EF4444"
+    },
+    {
+      "name": "favorite",
+      "value": "#F43F5E"
+    },
+    {
+      "name": "placeholder",
+      "value": "#CBD5E1"
     }
   ]
 }
